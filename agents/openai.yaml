@@ -1,0 +1,4 @@
+interface:
+  display_name: "Product Marketing Asset Generator"
+  short_description: "Turn repositories into distinctive product campaigns"
+  default_prompt: "Use $product-marketing-asset-generator to turn this repository into a distinctive, accurate, production-ready marketing asset campaign."
