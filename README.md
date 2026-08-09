@@ -1,21 +1,21 @@
 # App Showcase Generator
 
-`product-marketing-asset-generator` is a reusable Codex Skill that turns a software repository or existing digital product into a distinctive, evidence-backed product marketing campaign.
+`product-marketing-asset-generator` 是一個可重複使用的 Codex Skill，能將軟體 repository 或既有數位產品，轉化為具有辨識度、並由實際證據支持的產品行銷素材 campaign。
 
-It is designed for work such as:
+適合用於：
 
-- GitHub and portfolio showcase images
-- App Store and Google Play screenshot campaigns
-- Product Hunt and launch graphics
-- Landing-page feature and comparison visuals
-- Social and Open Graph images
-- Regenerating one asset, its copy, composition, or the full campaign direction
+- GitHub 與作品集展示圖片
+- App Store 與 Google Play 商店截圖 campaign
+- Product Hunt 與產品發布素材
+- Landing page 功能圖與比較圖
+- 社群媒體與 Open Graph 圖片
+- 單張素材、文案、構圖或整體 campaign 方向的重新生成
 
-The workflow starts with product evidence, not a visual template. It inspects the repository, builds a product model and claims ledger, explores representative UX, selects a project-native art direction, chooses screenshot-led, deterministic, generative, or hybrid production per asset, and validates the final package.
+這套流程從產品證據出發，而不是套用固定視覺模板。它會檢視 repository、建立產品模型與宣稱證據帳本、探索具代表性的使用者體驗、選擇符合專案特質的藝術指導，並依每張素材的需求，採用截圖主導、確定性排版、生成式或混合式製作方式，最後驗證完整輸出套件。
 
-## Install
+## 安裝
 
-Clone this repository, then copy the Skill files into a directory named `product-marketing-asset-generator` under your Codex skills directory.
+Clone 此 repository，接著將 Skill 檔案複製到 Codex skills 目錄下名為 `product-marketing-asset-generator` 的資料夾。
 
 ### Windows PowerShell
 
@@ -27,7 +27,7 @@ Copy-Item app-showcase-generator\SKILL.md -Destination $destination -Force
 Copy-Item app-showcase-generator\agents,app-showcase-generator\references,app-showcase-generator\scripts -Destination $destination -Recurse -Force
 ```
 
-### macOS or Linux
+### macOS 或 Linux
 
 ```bash
 git clone https://github.com/yoyoCadence/app-showcase-generator.git
@@ -36,31 +36,31 @@ mkdir -p "$destination"
 cp -R app-showcase-generator/SKILL.md app-showcase-generator/agents app-showcase-generator/references app-showcase-generator/scripts "$destination/"
 ```
 
-Restart or reload Codex if the newly installed Skill is not discovered immediately.
+如果 Codex 沒有立即發現新安裝的 Skill，請重新啟動或重新載入 Codex。
 
-## Use
+## 使用方式
 
-The shortest request is:
-
-```text
-Use $product-marketing-asset-generator to create a complete product marketing asset campaign for this repository.
-```
-
-Focused requests are also supported:
+最簡單的要求是：
 
 ```text
-Use $product-marketing-asset-generator to create three substantially different hero directions for this repo.
+使用 $product-marketing-asset-generator，為目前這個 repository 建立完整的產品行銷素材 campaign。
+```
+
+也可以提出更聚焦的要求：
+
+```text
+使用 $product-marketing-asset-generator，為這個 repository 建立三個實質不同的 hero 視覺方向。
 ```
 
 ```text
-Use $product-marketing-asset-generator to preserve the current art direction and regenerate only the second feature asset.
+使用 $product-marketing-asset-generator，保留目前的藝術指導，只重新生成第二張功能素材。
 ```
 
-The Skill can also stop after product analysis, claims, storyboard, or art direction when images are not requested.
+若不需要圖片，也可以要求 Skill 在產品分析、宣稱整理、storyboard 或藝術指導完成後停止。
 
-## Output contract
+## 輸出契約
 
-A complete campaign uses an existing project convention when one is available. Otherwise it writes a stable package under `showcase/`:
+完整 campaign 會優先沿用專案既有的明確慣例；若沒有既有慣例，則會在 `showcase/` 下建立穩定的輸出套件：
 
 ```text
 showcase/
@@ -80,51 +80,51 @@ showcase/
     └── marketing-opportunities.json
 ```
 
-Raw captures, candidates, working files, and QA reports remain outside the stable package under `output/product-marketing-assets/<run-id>/`.
+原始截圖、候選版本、工作檔與 QA 報告會保留在穩定套件之外的 `output/product-marketing-assets/<run-id>/`。
 
-## Deterministic helpers
+## 確定性輔助工具
 
-Creative decisions stay with Codex. `scripts/asset_tools.py` handles repeatable package work:
+創意決策由 Codex 負責；`scripts/asset_tools.py` 則處理可重複執行的套件工作：
 
 ```text
-qa             Decode images and check dimensions, blankness, duplicates, alpha, filenames, and manifest coverage
-contact-sheet  Assemble an overview grid
-thumbnail      Produce a mechanical fit or center-crop derivative
-manifest       Create or update the stable showcase index while preserving supported metadata
-contract       Validate complete campaign artifacts and cross-file IDs
+qa             解碼圖片，檢查尺寸、空白內容、重複、透明度、檔名與 manifest 覆蓋率
+contact-sheet  組合 campaign 總覽圖
+thumbnail      產生機械式 fit 或中心裁切衍生圖
+manifest       建立或更新穩定的 showcase 索引，同時保留支援的既有 metadata
+contract       驗證完整 campaign 產物與跨檔案 ID
 ```
 
-Run help before using a command:
+使用指令前，先查看說明：
 
 ```bash
 python scripts/asset_tools.py --help
 python scripts/asset_tools.py contract --help
 ```
 
-On Windows, use `py -3` if `python` resolves to the Microsoft Store alias.
+在 Windows 上，若 `python` 解析成 Microsoft Store alias，請改用 `py -3`。
 
-Image commands require Pillow:
+圖片相關指令需要 Pillow：
 
 ```bash
 python -m pip install "Pillow>=9.2"
 ```
 
-## Validate
+## 驗證
 
 ```bash
 python scripts/test_asset_tools.py
 ```
 
-The test suite covers image QA, deterministic contact sheets and thumbnails, metadata-preserving manifest updates, nested platform variants, recursive orphan detection, and cross-file campaign, claim, and capture provenance checks.
+測試涵蓋圖片 QA、確定性 contact sheet 與 thumbnail、保留 metadata 的 manifest 更新、巢狀平台變體、遞迴 orphan 偵測，以及跨檔案 campaign、宣稱與截圖來源證據檢查。
 
-## Design principles
+## 設計原則
 
-- Repository implementation and observed behavior outrank unsupported promotional prose.
-- Generated or redrawn UI is never presented as a real product capture.
-- Exact UI, dense text, and technical diagrams use screenshot-led or deterministic composition when generation cannot preserve them faithfully.
-- Art direction comes from the product metaphor, audience, interaction model, and brand evidence rather than a reusable house style.
-- Different projects should not converge on the same gradient, device mockup, glass-card layout, or composition formula.
-- Platform specifications are checked against current official sources at execution time instead of being permanently hard-coded.
-- The Skill does not commit, push, publish, modify product code, or touch production data unless the user explicitly authorizes it.
+- Repository 實作與實際觀察到的行為，優先於缺乏證據的宣傳文案。
+- 生成或重繪的 UI 絕不會被冒充為真實產品截圖。
+- 當生成技術無法忠實保留精確 UI、密集文字或技術圖表時，改用截圖主導或確定性排版。
+- 藝術指導來自產品隱喻、目標受眾、互動模型與品牌證據，而不是可套用到任何產品的固定 house style。
+- 不同專案不應收斂成相同的漸層、裝置 mockup、玻璃卡片或構圖公式。
+- 平台規格會在執行時查證最新官方來源，不會永久寫死容易過期的尺寸。
+- 除非使用者明確授權，Skill 不會 commit、push、發布、修改產品程式碼或接觸 production data。
 
-See [SKILL.md](SKILL.md) for the operational workflow and [references/showcase-schema.md](references/showcase-schema.md) for the complete package contract.
+完整操作流程請參閱 [SKILL.md](SKILL.md)；完整套件契約請參閱 [references/showcase-schema.md](references/showcase-schema.md)。
