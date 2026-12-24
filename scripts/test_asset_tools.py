@@ -183,6 +183,49 @@ class AssetToolsTests(unittest.TestCase):
         self.assertEqual([1, 2, 3], [item["order"] for item in updated["assets"]])
         self.assertEqual("Keep second first", updated["assets"][0]["headline"])
 
+    def test_manifest_generated_id_does_not_take_a_later_explicit_id(self):
+        showcase = self.root / "showcase"
+        showcase.mkdir()
+        for name in ("hero.png", "thumbnail.png", "01-first.png", "02-second.png"):
+            self.patterned(showcase / name)
+        manifest = {
+            "project": "Ids", "hero": "hero.png", "thumbnail": "thumbnail.png",
+            "visual_signature": {key: "test-" + key for key in asset_tools.VISUAL_SIGNATURE_KEYS},
+            "assets": [
+                {"order": 1, "file": "01-first.png"},  # no id: "first" would be generated
+                {"id": "first", "order": 2, "file": "02-second.png"},
+            ],
+        }
+        manifest_path = showcase / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        code, payload = self.run_cli("manifest", str(showcase))
+        self.assertEqual(0, code, payload)
+        ids = [item["id"] for item in json.loads(manifest_path.read_text(encoding="utf-8"))["assets"]]
+        self.assertEqual(["first-2", "first"], ids)
+        # explicit duplicates are still refused
+        manifest["assets"][0]["id"] = "first"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        code, payload = self.run_cli("manifest", str(showcase))
+        self.assertNotEqual(0, code)
+        self.assertEqual("duplicate_asset_id", payload["error"]["code"])
+
+    def test_contact_sheet_labels_non_latin_names_with_the_bitmap_font(self):
+        from PIL import ImageFont
+
+        image = self.patterned(self.root / "01-首頁.png")
+        sheet = self.root / "sheet.png"
+        original = ImageFont.load_default
+        bitmap = getattr(ImageFont, "load_default_imagefont", None)
+        if bitmap is None:
+            self.skipTest("this Pillow cannot load its bitmap font on its own")
+        ImageFont.load_default = bitmap  # what older or FreeType-less Pillow returns
+        try:
+            code, payload = self.run_cli("contact-sheet", str(image), "--output", str(sheet), "--columns", "1", "--cell-size", "160x120")
+        finally:
+            ImageFont.load_default = original
+        self.assertEqual(0, code, payload)
+        self.assertTrue(sheet.is_file())
+
     def test_nested_variants_and_recursive_orphans_are_validated(self):
         showcase = self.root / "showcase"
         variants = showcase / "variants"
