@@ -237,5 +237,79 @@ class AssetToolsTests(unittest.TestCase):
         }.issubset(codes), codes)
 
 
+
+class HelperTests(unittest.TestCase):
+    """The small helpers every command relies on."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_parse_size_accepts_spaces_and_either_x(self):
+        self.assertEqual(asset_tools.parse_size(" 1290 X 2796 "), (1290, 2796))
+        self.assertEqual(asset_tools.parse_size("1x1"), (1, 1))
+        for bad in ("0x10", "10x0", "10x", "x10", "-1x2", "10*20", "1.5x2", ""):
+            with self.subTest(bad=bad), self.assertRaises(asset_tools.argparse.ArgumentTypeError):
+                asset_tools.parse_size(bad)
+
+    def test_safe_relative_refuses_absolute_parent_and_drive_paths(self):
+        for good in ("shots/home.png", "a\\b.png", "./x.png", "deep/er/file.webp"):
+            with self.subTest(good=good):
+                self.assertTrue(asset_tools.safe_relative(good))
+        for bad in ("/etc/passwd", "../x.png", "a/../../b.png", "a\\..\\b.png", "C:/x.png", "c:x.png", "", "   ", "a\x00b", None, 5):
+            with self.subTest(bad=bad):
+                self.assertFalse(asset_tools.safe_relative(bad))
+
+    def test_find_images_reports_missing_skips_excluded_and_sorts(self):
+        (self.root / "sub").mkdir()
+        for name in ("B.PNG", "a.jpg", "notes.txt", "sub/c.webp"):
+            Image.new("RGB", (4, 4)).save(self.root / name) if not name.endswith(".txt") else (self.root / name).write_text("x")
+        found, missing = asset_tools.find_images([self.root, self.root / "nope"], excluded=[self.root / "a.jpg"])
+        self.assertEqual([p.name for p in found], ["B.PNG", "c.webp"])
+        self.assertEqual(missing, [str(self.root / "nope")])
+        shallow, _ = asset_tools.find_images([self.root], recursive=False)
+        self.assertEqual([p.name for p in shallow], ["a.jpg", "B.PNG"])
+        # the same file named twice is listed once
+        twice, _ = asset_tools.find_images([self.root / "a.jpg", self.root / "a.jpg"])
+        self.assertEqual(len(twice), 1)
+
+    def test_save_image_flattens_alpha_for_jpeg_and_refuses_other_formats(self):
+        image = Image.new("RGBA", (8, 8), (255, 0, 0, 0))
+        out = self.root / "deep" / "x.jpg"
+        asset_tools.save_image(image, out)
+        with Image.open(out) as saved:
+            self.assertEqual(saved.format, "JPEG")
+            self.assertEqual(saved.mode, "RGB")
+            r, g, b = saved.getpixel((4, 4))
+            self.assertGreater(min(r, g, b), 240)        # transparent became white, not black or red
+        asset_tools.save_image(image, self.root / "x.png")
+        with Image.open(self.root / "x.png") as saved:
+            self.assertEqual(saved.mode, "RGBA")
+        with self.assertRaises(asset_tools.ToolError) as raised:
+            asset_tools.save_image(image, self.root / "x.gif")
+        self.assertEqual(raised.exception.code, "unsupported_output_format")
+        self.assertEqual(sorted(p.name for p in self.root.rglob("*.tmp")), [])
+
+    def test_write_json_creates_folders_keeps_unicode_and_leaves_no_temp(self):
+        out = self.root / "a" / "b" / "report.json"
+        asset_tools.write_json(out, {"名稱": "首頁", "n": 1})
+        text = out.read_text(encoding="utf-8")
+        self.assertIn("首頁", text)
+        self.assertTrue(text.endswith("}\n"))
+        self.assertEqual(json.loads(text), {"名稱": "首頁", "n": 1})
+        self.assertEqual(list(out.parent.glob("*.tmp")), [])
+        with self.assertRaises(TypeError):
+            asset_tools.write_json(out, {"bad": object()})
+        self.assertEqual(list(out.parent.glob("*.tmp")), [])
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["n"], 1)   # a failed write keeps the old file
+
+    def test_problem_includes_only_given_fields(self):
+        self.assertEqual(asset_tools.problem("x", "msg"), {"severity": "error", "code": "x", "message": "msg"})
+        self.assertEqual(asset_tools.problem("x", "m", path=Path("a/b"), severity="warning", size=3),
+                         {"severity": "warning", "code": "x", "message": "m", "path": "a/b", "details": {"size": 3}})
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
