@@ -305,7 +305,12 @@ def contact_sheet_command(args):
         canvas.alpha_composite(fitted, (left + (args.cell_size[0] - fitted.width) // 2, top + args.padding + (available[1] - fitted.height) // 2))
         if args.labels:
             label = path.name if len(path.name) <= 48 else path.name[:45] + "..."
-            draw.text((left + args.padding, top + args.cell_size[1] - label_height + 3), label, fill=args.label_color, font=font)
+            position = (left + args.padding, top + args.cell_size[1] - label_height + 3)
+            try:
+                draw.text(position, label, fill=args.label_color, font=font)
+            except UnicodeEncodeError:
+                # Pillow's built-in bitmap font only covers Latin-1; non-Latin file names would abort the whole sheet
+                draw.text(position, label.encode("latin-1", "replace").decode("latin-1"), fill=args.label_color, font=font)
     save_image(canvas, output_path, args.quality)
     return {"status": "ok", "command": "contact-sheet", "output": str(output_path), "image_count": len(images), "columns": args.columns, "rows": rows, "size": list(output_size), "sources": [str(item) for item in images]}, 0
 
@@ -518,6 +523,9 @@ def manifest_command(args):
     if not isinstance(previous_entries, list):
         raise ToolError("existing manifest assets must be an array", "invalid_assets")
     entries, seen_files, used_ids, used_orders = [], set(), set(), set()
+    # Explicit ids are reserved first so a generated id for an earlier entry never takes one a later entry already has.
+    explicit_ids = {_record_id(item.get("id")) for item in previous_entries if isinstance(item, dict)} - {None}
+    generated_ids = set()
     for index, original in enumerate(previous_entries):
         if not isinstance(original, dict):
             raise ToolError("existing manifest asset must be an object", "invalid_asset_entry", {"index": index})
@@ -531,8 +539,10 @@ def manifest_command(args):
         seen_files.add(relative)
         current_id = _record_id(entry.get("id"))
         if current_id is None:
-            entry["id"] = _slug_id(relative, used_ids)
-        elif current_id in used_ids:
+            entry["id"] = _slug_id(relative, used_ids | explicit_ids)
+            used_ids.add(entry["id"])
+            generated_ids.add(entry["id"])
+        elif current_id in used_ids - generated_ids:
             raise ToolError("existing manifest asset ids must be unique", "duplicate_asset_id", {"asset_id": current_id})
         else:
             used_ids.add(current_id)
